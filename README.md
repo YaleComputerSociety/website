@@ -38,6 +38,7 @@ Students sign in with their NetID, upload one PDF resume, and choose which spons
 
 - **Code:** the rules live in `src/lib/resume-bank/` and the endpoints live in `src/app/api/resume-bank/`. `store.ts` lists every Redis key at the top.
 - **Sponsors:** edit `RESUME_SPONSORS` in `src/lib/resume-bank/config.ts`. Removing a sponsor ends its access.
+- **Email confirmation:** a student has to click the link we send to their address before they can share with sponsors or get reminders, which stops anyone from entering somebody else's email.
 - **Storage:** records go in the same Redis as the blog likes, and the PDFs go in a private Vercel Blob store, which can only be read with the server's token.
 - **Emails:** Resend sends the sponsor sign-in links and the reminders. A Vercel Cron job (`vercel.json`) checks once a day, which sends the monthly reminder in the first days of each month and an event reminder three days before any sponsor event a board member has added.
 - **Board access:** the NetIDs in `RESUME_BANK_ADMINS` can add sponsor contacts and events through `/api/resume-bank/admin`.

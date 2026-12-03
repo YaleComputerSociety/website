@@ -1,8 +1,11 @@
 export const dynamic = 'force-dynamic';
 
 import { getFiles, getKv } from '@lib/resume-bank/backends';
-import { currentNetid, fail, json, sameOrigin } from '@lib/resume-bank/session';
-import { getStudent, removeStudent, saveProfile } from '@lib/resume-bank/store';
+import { CONFIRM_EMAILS_PER_HOUR, baseUrl } from '@lib/resume-bank/config';
+import { confirmEmailMessage, getSender } from '@lib/resume-bank/email';
+import { currentNetid, fail, json, jwtSecret, sameOrigin } from '@lib/resume-bank/session';
+import { getStudent, removeStudent, saveProfile, withinRateLimit } from '@lib/resume-bank/store';
+import { signEmailToken } from '@lib/resume-bank/tokens';
 import { validateProfile } from '@lib/resume-bank/validate';
 import { readJson, studentView } from '@lib/resume-bank/views';
 
@@ -13,7 +16,10 @@ export async function GET() {
   return json(studentView(await getStudent(getKv(), netid)));
 }
 
-/** Saves the student's name, email, class year and reminder choice. */
+/**
+ * Saves the student's name, email, class year and reminder choice. A new or still
+ * unconfirmed email gets a confirmation link; saving again resends it.
+ */
 export async function PUT(request: Request) {
   const netid = await currentNetid();
   if (!netid) return fail('Sign in with your Yale NetID.', 401);
@@ -24,8 +30,23 @@ export async function PUT(request: Request) {
   if (!checked.ok) return fail(checked.error, 400);
 
   const kv = getKv();
-  await saveProfile(kv, netid, checked.value, now);
-  return json(studentView(await getStudent(kv, netid)));
+  const profile = await saveProfile(kv, netid, checked.value, now);
+
+  let confirmationSent = false;
+  if (!profile.emailVerified) {
+    // The limit is per student, so one account can't be used to flood an inbox.
+    if (await withinRateLimit(kv, `confirm:${netid}`, CONFIRM_EMAILS_PER_HOUR, 3600)) {
+      const token = encodeURIComponent(signEmailToken(netid, profile.email, jwtSecret()));
+      const url = `${baseUrl()}/api/resume-bank/confirm-email?t=${token}`;
+      await getSender()(
+        [confirmEmailMessage(profile.email, profile.name, url)],
+        `resume-bank/confirm/${netid}/${now.getTime()}`
+      );
+      confirmationSent = true;
+    }
+  }
+
+  return json({ ...studentView(await getStudent(kv, netid)), confirmationSent });
 }
 
 /** Deletes everything the resume bank holds about the student. */

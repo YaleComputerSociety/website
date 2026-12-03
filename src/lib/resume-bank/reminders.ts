@@ -57,7 +57,9 @@ export function planReminders(today: string, events: SponsorEvent[]): Plan[] {
 
 /** Whether a student should get this batch. */
 export function wantsReminder(student: Student, plan: Plan, today: string): boolean {
-  if (!student.profile || !student.profile.reminders) return false;
+  // Reminders only go to an address its owner has confirmed.
+  if (!student.profile || !student.profile.reminders || !student.profile.emailVerified)
+    return false;
   if (plan.kind === 'monthly' && student.resume) {
     const uploaded = localDate(new Date(student.resume.uploadedAt));
     if (daysBetween(uploaded, today) < FRESH_RESUME_DAYS) return false;

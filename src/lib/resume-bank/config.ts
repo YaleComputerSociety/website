@@ -26,8 +26,15 @@ export const MAX_RESUME_BYTES = 4 * 1024 * 1024;
 export const LOGIN_LINK_MINUTES = 15;
 /** How long a sponsor stays signed in. */
 export const SPONSOR_SESSION_HOURS = 12;
-/** Sign-in links one address can request per hour. */
+/** Sign-in links one visitor can request for one address per hour. */
 export const LOGIN_LINKS_PER_HOUR = 5;
+/** Sign-in links one address can be sent per hour, across all visitors. */
+export const LOGIN_LINKS_PER_ADDRESS = 20;
+
+/** How long an email confirmation link works. */
+export const CONFIRM_LINK_HOURS = 24;
+/** Confirmation emails one student can trigger per hour. */
+export const CONFIRM_EMAILS_PER_HOUR = 5;
 
 /** Event reminders go out this many days before a sponsor's event. */
 export const EVENT_REMINDER_LEAD_DAYS = 3;

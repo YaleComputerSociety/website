@@ -3,6 +3,8 @@ export type Profile = {
   email: string;
   classYear: number;
   major: string;
+  /** True once the student has clicked the confirmation link sent to `email`. */
+  emailVerified: boolean;
   /** False once the student unsubscribes from reminder emails. */
   reminders: boolean;
   createdAt: string;

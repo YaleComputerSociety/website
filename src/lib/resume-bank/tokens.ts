@@ -3,7 +3,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 
-import { SPONSOR_SESSION_HOURS } from './config';
+import { CONFIRM_LINK_HOURS, SPONSOR_SESSION_HOURS } from './config';
 import type { SponsorSession } from './types';
 
 /**
@@ -55,6 +55,24 @@ export function readUnsubscribeToken(token: string, secret: string): string | nu
   const claims = verify(token, secret);
   if (!claims || claims.kind !== 'unsubscribe') return null;
   return typeof claims.netid === 'string' ? claims.netid : null;
+}
+
+/** The link that proves a student can read the address on their profile. */
+export function signEmailToken(netid: string, email: string, secret: string): string {
+  return jwt.sign({ netid, email, kind: 'confirm-email' }, secret, {
+    algorithm: 'HS256',
+    expiresIn: `${CONFIRM_LINK_HOURS}h`,
+  });
+}
+
+export function readEmailToken(
+  token: string,
+  secret: string
+): { netid: string; email: string } | null {
+  const claims = verify(token, secret);
+  if (!claims || claims.kind !== 'confirm-email') return null;
+  if (typeof claims.netid !== 'string' || typeof claims.email !== 'string') return null;
+  return { netid: claims.netid, email: claims.email };
 }
 
 /** The secret half of a sponsor sign-in link. Only its hash is stored. */

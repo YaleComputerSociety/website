@@ -92,12 +92,22 @@ export async function saveProfile(
   const existing = parse<Profile>(await kv.get(k.profile(netid)));
   const profile: Profile = {
     ...input,
+    // A new address has to be confirmed again before it is used for anything.
+    emailVerified: existing?.email === input.email && existing.emailVerified === true,
     createdAt: existing?.createdAt ?? now.toISOString(),
     updatedAt: now.toISOString(),
   };
   await kv.set(k.profile(netid), JSON.stringify(profile));
   await kv.sAdd(k.students, netid);
   return profile;
+}
+
+/** Marks the address confirmed, as long as it is still the one on the profile. */
+export async function confirmEmail(kv: Kv, netid: string, email: string): Promise<boolean> {
+  const profile = parse<Profile>(await kv.get(k.profile(netid)));
+  if (!profile || profile.email !== email) return false;
+  await kv.set(k.profile(netid), JSON.stringify({ ...profile, emailVerified: true }));
+  return true;
 }
 
 export async function setReminders(kv: Kv, netid: string, on: boolean): Promise<boolean> {
@@ -133,6 +143,9 @@ export async function setOptIn(
     ]);
     if (!resume) return { ok: false, error: 'Upload a resume before sharing it.' };
     if (!profile) return { ok: false, error: 'Add your name and email before sharing.' };
+    if (!parse<Profile>(profile)?.emailVerified) {
+      return { ok: false, error: 'Confirm your email before sharing. We sent you a link.' };
+    }
     // Keep the original consent time if they were already opted in.
     if (!(await kv.hGet(k.optIns(netid), sponsorId))) {
       await kv.hSet(k.optIns(netid), sponsorId, now.toISOString());
@@ -190,7 +203,7 @@ type SharedRecord = SharedStudent & { netid: string; resume: ResumeMeta };
 
 /**
  * A student counts as shared with a sponsor only when the sponsor's set and the student's
- * own consent record agree, and a profile and resume both exist.
+ * own consent record agree, a resume exists, and the profile's email is confirmed.
  */
 async function sharedRecord(
   kv: Kv,
@@ -206,6 +219,8 @@ async function sharedRecord(
   const profile = parse<Profile>(profileJson);
   const resume = parse<ResumeMeta>(resumeJson);
   if (!inSet || !optedInAt || !profile || !resume) return null;
+  // Sponsors only ever get an address its owner has confirmed.
+  if (!profile.emailVerified) return null;
   return {
     netid,
     resume,

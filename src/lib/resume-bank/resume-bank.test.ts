@@ -11,6 +11,7 @@ import { planReminders, runReminders, wantsReminder, localDate } from './reminde
 import {
   addContact,
   addEvent,
+  confirmEmail,
   getSharedByPublicId,
   getStudent,
   listSharedWith,
@@ -29,9 +30,11 @@ import {
 import {
   hashLoginToken,
   newLoginToken,
+  readEmailToken,
   readSponsorToken,
   readStudentToken,
   readUnsubscribeToken,
+  signEmailToken,
   signSponsorToken,
   signUnsubscribeToken,
 } from './tokens';
@@ -61,6 +64,7 @@ const resume = (path: string, uploadedAt = '2026-10-01T12:00:00Z') => ({
 
 async function student(kv: Kv, netid: string, name: string, withResume = true) {
   await saveProfile(kv, netid, profile(name, `${netid}@yale.edu`), NOW);
+  await confirmEmail(kv, netid, `${netid}@yale.edu`);
   if (withResume) await saveResume(kv, netid, resume(`${netid}/a.pdf`));
 }
 
@@ -116,12 +120,15 @@ test('CSV cells cannot run as spreadsheet formulas', () => {
 
 // Consent
 
-test('sharing needs a resume and a profile first', async () => {
+test('sharing needs a resume, a profile and a confirmed email first', async () => {
   const kv = memoryKv();
   assert.equal((await setOptIn(kv, 'mo482', 'citadel', true, NOW)).ok, false);
   await saveResume(kv, 'mo482', resume('mo482/a.pdf'));
   assert.equal((await setOptIn(kv, 'mo482', 'citadel', true, NOW)).ok, false);
   await saveProfile(kv, 'mo482', profile('Maya Okafor', 'maya@yale.edu'), NOW);
+  assert.equal((await setOptIn(kv, 'mo482', 'citadel', true, NOW)).ok, false);
+  assert.equal(await confirmEmail(kv, 'mo482', 'someone.else@yale.edu'), false);
+  assert.equal(await confirmEmail(kv, 'mo482', 'maya@yale.edu'), true);
   assert.equal((await setOptIn(kv, 'mo482', 'citadel', true, NOW)).ok, true);
   assert.equal((await setOptIn(kv, 'mo482', 'not-a-sponsor', true, NOW)).ok, false);
 });
@@ -176,6 +183,27 @@ test('replacing a resume keeps opt-ins and returns the old file to delete', asyn
   assert.equal(await saveResume(kv, 'mo482', resume('mo482/new.pdf')), 'mo482/a.pdf');
   const [shared] = await listSharedWith(kv, 'citadel');
   assert.equal(shared.resume.path, 'mo482/new.pdf');
+});
+
+test('changing the email hides the student from sponsors until it is confirmed', async () => {
+  const kv = memoryKv();
+  await student(kv, 'mo482', 'Maya Okafor');
+  await setOptIn(kv, 'mo482', 'citadel', true, NOW);
+  assert.equal((await listSharedWith(kv, 'citadel')).length, 1);
+
+  // Saving the same address keeps it confirmed.
+  await saveProfile(kv, 'mo482', profile('Maya Okafor', 'mo482@yale.edu'), NOW);
+  assert.equal((await listSharedWith(kv, 'citadel')).length, 1);
+
+  await saveProfile(kv, 'mo482', profile('Maya Okafor', 'victim@example.com'), NOW);
+  assert.equal((await getStudent(kv, 'mo482')).profile?.emailVerified, false);
+  assert.equal((await listSharedWith(kv, 'citadel')).length, 0);
+  // A link for the old address no longer works.
+  assert.equal(await confirmEmail(kv, 'mo482', 'mo482@yale.edu'), false);
+
+  await confirmEmail(kv, 'mo482', 'victim@example.com');
+  const [shared] = await listSharedWith(kv, 'citadel');
+  assert.equal(shared.email, 'victim@example.com');
 });
 
 // Sponsor sign-in
@@ -236,6 +264,12 @@ test('one kind of token never passes for another', () => {
 
   assert.equal(readUnsubscribeToken(unsubToken, SECRET), 'mo482');
   assert.equal(readUnsubscribeToken(studentToken, SECRET), null);
+
+  const emailToken = signEmailToken('mo482', 'maya@yale.edu', SECRET);
+  assert.deepEqual(readEmailToken(emailToken, SECRET), { netid: 'mo482', email: 'maya@yale.edu' });
+  assert.equal(readEmailToken(unsubToken, SECRET), null);
+  assert.equal(readStudentToken(emailToken, SECRET), null);
+  assert.equal(readUnsubscribeToken(emailToken, SECRET), null);
 });
 
 // Reminders
@@ -270,13 +304,15 @@ test('dates are read in New Haven time', () => {
   assert.equal(localDate(new Date('2026-12-01T05:30:00Z')), '2026-12-01');
 });
 
-test('reminders skip unsubscribed students and fresh resumes', async () => {
+test('reminders skip unsubscribed students, unconfirmed emails and fresh resumes', async () => {
   const kv = memoryKv();
   await student(kv, 'old1', 'Old Resume');
   await student(kv, 'new1', 'New Resume', false);
   await saveResume(kv, 'new1', resume('new1/a.pdf', '2026-11-28T12:00:00Z'));
   await student(kv, 'off1', 'Reminders Off');
   await setReminders(kv, 'off1', false);
+  await saveProfile(kv, 'unc1', profile('Not Confirmed', 'someone@example.com'), NOW);
+  await saveResume(kv, 'unc1', resume('unc1/a.pdf'));
 
   const monthly = { kind: 'monthly', marker: 'm' } as const;
   const talk = { kind: 'event', marker: 'e', event: event('e1', '2026-12-04') } as const;
@@ -288,6 +324,8 @@ test('reminders skip unsubscribed students and fresh resumes', async () => {
   assert.equal(await wants('new1', talk), true);
   assert.equal(await wants('off1', monthly), false);
   assert.equal(await wants('off1', talk), false);
+  assert.equal(await wants('unc1', monthly), false);
+  assert.equal(await wants('unc1', talk), false);
 });
 
 test('a run sends each batch once and never emails a student twice', async () => {

@@ -2,7 +2,7 @@
 
 import { Resend } from 'resend';
 
-import { LOGIN_LINK_MINUTES } from './config';
+import { CONFIRM_LINK_HOURS, LOGIN_LINK_MINUTES } from './config';
 
 export type EmailMessage = {
   to: string;
@@ -152,6 +152,21 @@ export function eventReminder(
     ...body,
     headers: reminderHeaders(links),
   };
+}
+
+export function confirmEmailMessage(to: string, name: string, url: string): EmailMessage {
+  const body = layout(
+    [
+      `Hi ${firstName(name)},`,
+      'Confirm this is your email for the y/cs resume bank. Sponsors you share your resume with will see this address, and we send resume reminders to it.',
+      `The link expires in ${CONFIRM_LINK_HOURS} hours.`,
+    ],
+    { label: 'Confirm my email', url },
+    [
+      "If you didn't sign in to the y/cs resume bank, you can ignore this email and nothing will be sent to you.",
+    ]
+  );
+  return { to, subject: 'Confirm your email for the y/cs resume bank', ...body };
 }
 
 export function sponsorLoginEmail(to: string, sponsorName: string, url: string): EmailMessage {
