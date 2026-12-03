@@ -33,8 +33,11 @@ export default function Sponsors() {
               y/cs members build and run software used by 20,000+ people at Yale. Partner with us to
               put your team in front of them — early.
             </p>
-            <div className="mt-10">
+            <div className="mt-10 flex flex-wrap gap-2.5">
               <PillLink href={CONTACT_HREF}>Contact us</PillLink>
+              <PillLink href="/sponsors/resumes" variant="outline">
+                Sponsor sign in
+              </PillLink>
             </div>
           </div>
           <figure className="relative m-0 h-[380px] min-w-0 flex-[1_1_480px] overflow-hidden rounded-[28px] sm:h-[560px]">

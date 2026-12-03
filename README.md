@@ -31,3 +31,19 @@ npm run start # run the build locally
 ```
 
 After confirming the build runs locally, push your commits to the Github main branch
+
+## Resume bank
+
+Students sign in with their NetID, upload one PDF resume, and choose which sponsors can see it. Each sponsor's contacts sign in with a link we email them, and they only ever see the students who are opted in to that sponsor at that moment.
+
+- **Code:** the rules live in `src/lib/resume-bank/` and the endpoints live in `src/app/api/resume-bank/`. `store.ts` lists every Redis key at the top.
+- **Sponsors:** edit `RESUME_SPONSORS` in `src/lib/resume-bank/config.ts`. Removing a sponsor ends its access.
+- **Email confirmation:** a student has to click the link we send to their address before they can share with sponsors or get reminders, which stops anyone from entering somebody else's email.
+- **Storage:** records go in the same Redis as the blog likes, and the PDFs go in a private Vercel Blob store, which can only be read with the server's token.
+- **Emails:** Resend sends the sponsor sign-in links and the reminders. A Vercel Cron job (`vercel.json`) checks once a day, which sends the monthly reminder in the first days of each month and an event reminder three days before any sponsor event a board member has added.
+- **Pages:** students use `/resume-bank`, sponsor contacts use `/sponsors/resumes`, and the board uses `/resume-bank/admin`.
+- **Board access:** the NetIDs in `RESUME_BANK_ADMINS` can add sponsor contacts and events on the board page.
+- **Trying it locally:** run `npm run dev:resume-bank` and open `http://localhost:3210/resume-bank/dev`. That page signs you in as a test student or board member without Yale CAS, and shows every email the site would have sent, so nothing real goes out. It only exists under `next dev` with that script.
+- **Env vars:** see `.env.example`. Locally you can leave the Blob, Resend and Redis values empty, because dev falls back to memory, a `.resume-bank-dev/` folder and emails printed in the terminal.
+
+Run the tests with `npm test`.

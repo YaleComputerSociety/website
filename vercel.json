@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/resume-bank/cron/reminders",
+      "schedule": "0 15 * * *"
+    }
+  ]
+}

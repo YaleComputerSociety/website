@@ -10,6 +10,11 @@ async function loadConfig() {
     eslint: {
       ignoreDuringBuilds: true,
     },
+    experimental: {
+      // Next 14's bundler can't parse the undici version @vercel/blob ships with,
+      // so the server loads both straight from node_modules.
+      serverComponentsExternalPackages: ['@vercel/blob', 'undici'],
+    },
   });
 }
 
