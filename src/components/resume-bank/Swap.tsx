@@ -25,8 +25,8 @@ type Props = {
 };
 
 /**
- * Swaps one piece of content for another in place. The old content slides out one way while
- * the new content follows it in, and the box's height moves with it so nothing below jumps.
+ * Swaps one piece of content for another in place. The old content leaves one way while the
+ * new content follows it in, and the box's height moves with it so nothing below jumps.
  */
 export function Swap({
   id,
@@ -75,12 +75,14 @@ export function Swap({
     return () => cancelAnimationFrame(frame);
   }, []);
 
+  // Up and down, the content only drifts a short way and fades, so it never meets a clipped
+  // edge. Sideways, it slides the whole way across the panel that holds it.
   const shift = (sign: number) =>
-    axis === 'y' ? `translateY(${sign * 105}%)` : `translateX(${sign * 104}%)`;
+    axis === 'y' ? `translateY(calc(${sign} * min(46%, 20px)))` : `translateX(${sign * 104}%)`;
 
   return (
     <div
-      className={`rb-swap ${ready ? 'rb-swap-ready' : ''} ${className}`}
+      className={`rb-swap ${axis === 'y' ? 'rb-swap-soft' : ''} ${ready ? 'rb-swap-ready' : ''} ${className}`}
       style={{ height: height ?? undefined, '--rb-ms': `${ms}ms` } as CSSProperties}
     >
       {leaving && (
