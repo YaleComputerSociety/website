@@ -3,6 +3,7 @@
 import { Resend } from 'resend';
 
 import { CONFIRM_LINK_HOURS, LOGIN_LINK_MINUTES } from './config';
+import { keepInOutbox } from './dev';
 
 export type EmailMessage = {
   to: string;
@@ -28,6 +29,7 @@ export function getSender(): Sender {
     return async (messages) => {
       for (const m of messages) {
         console.log(`[resume-bank] email to ${m.to}: ${m.subject}\n${m.text}\n`);
+        keepInOutbox(m);
       }
     };
   }

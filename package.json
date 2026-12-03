@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "next dev",
+    "dev:resume-bank": "RESUME_BANK_DEV_TOOLS=1 BASE_URL=http://localhost:3210 JWT_SECRET=local-test-only RESUME_BANK_ADMINS=board1 CRON_SECRET=local-test-only RESEND_API_KEY= REDIS_URL= BLOB_READ_WRITE_TOKEN= next dev -p 3210",
     "build": "next build && cp CNAME .next/",
     "start": "next start",
     "test": "tsx --test src/lib/resume-bank/*.test.ts"
