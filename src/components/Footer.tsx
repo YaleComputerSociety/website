@@ -4,6 +4,7 @@ import { SlashMark } from '@components/site/brand';
 
 const footerLinks = [
   { name: 'Join', href: '/join' },
+  { name: 'Resume bank', href: '/resume-bank' },
   { name: 'Email', href: 'mailto:yalecomputersociety@gmail.com' },
   { name: 'GitHub', href: 'https://github.com/yalecomputersociety' },
   { name: 'Instagram', href: 'https://www.instagram.com/yalecomputersociety/' },
