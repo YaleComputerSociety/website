@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { getKv } from '@lib/resume-bank/backends';
 import {
+  LOGIN_LINKS_PER_ADDRESS,
   LOGIN_LINKS_PER_HOUR,
   LOGIN_LINK_MINUTES,
   baseUrl,
@@ -28,14 +29,20 @@ export async function POST(request: Request) {
 
   const kv = getKv();
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  const allowed =
-    (await withinRateLimit(kv, `login-ip:${ip}`, 30, 3600)) &&
-    (await withinRateLimit(kv, `login:${email}`, LOGIN_LINKS_PER_HOUR, 3600));
-  if (!allowed) return fail('Too many sign-in links requested. Try again in an hour.', 429);
+  if (!(await withinRateLimit(kv, `login-ip:${ip}`, 30, 3600))) {
+    return fail('Too many sign-in links requested. Try again in an hour.', 429);
+  }
 
   const sponsorId = await sponsorForContact(kv, email);
   const sponsor = sponsorId ? findSponsor(sponsorId) : undefined;
-  if (sponsor) {
+  // The per-address limits only count real contacts and never change the answer, so a
+  // stranger can't lock a contact out or learn who the contacts are. One visitor can't
+  // use up an address's allowance either, because the first limit is per visitor.
+  const mayEmail =
+    sponsor &&
+    (await withinRateLimit(kv, `login:${ip}:${email}`, LOGIN_LINKS_PER_HOUR, 3600)) &&
+    (await withinRateLimit(kv, `login:${email}`, LOGIN_LINKS_PER_ADDRESS, 3600));
+  if (sponsor && mayEmail) {
     const token = newLoginToken();
     await saveLoginToken(
       kv,
