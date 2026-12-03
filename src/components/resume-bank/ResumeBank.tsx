@@ -44,8 +44,8 @@ const STEPS = [
     cta: 'Choose sponsors',
   },
   {
-    heading: 'Who should see it?',
-    sub: "A sponsor sees it only while you're opted in.",
+    heading: 'Choose your sponsors',
+    sub: 'Only the ones you pick can see your resume. You can change them any time.',
     cta: 'Add your details',
   },
   {
@@ -293,7 +293,7 @@ export default function ResumeBank() {
       ? `Shared with ${countWord(sharedCount)} sponsor${sharedCount === 1 ? '' : 's'}`
       : 'Not shared with anyone yet';
     sub = sharedCount
-      ? "A sponsor sees it only while you're opted in."
+      ? 'Only the sponsors you pick can see it. You can change them any time.'
       : 'Pick a sponsor and they can see your resume.';
   }
 
