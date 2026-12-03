@@ -143,9 +143,8 @@ export async function setOptIn(
     ]);
     if (!resume) return { ok: false, error: 'Upload a resume before sharing it.' };
     if (!profile) return { ok: false, error: 'Add your name and email before sharing.' };
-    if (!parse<Profile>(profile)?.emailVerified) {
-      return { ok: false, error: 'Confirm your email before sharing. We sent you a link.' };
-    }
+    // The choice is recorded even while the email is unconfirmed. A sponsor still sees nothing
+    // until it is confirmed, because sharedRecord checks that on every read.
     // Keep the original consent time if they were already opted in.
     if (!(await kv.hGet(k.optIns(netid), sponsorId))) {
       await kv.hSet(k.optIns(netid), sponsorId, now.toISOString());
@@ -263,8 +262,9 @@ export const toSharedStudent = (record: SharedRecord): SharedStudent => ({
   optedInAt: record.optedInAt,
 });
 
+/** How many students the sponsor can see right now, so unconfirmed emails don't count. */
 export async function countSharedWith(kv: Kv, sponsorId: string): Promise<number> {
-  return (await kv.sMembers(k.optedIn(sponsorId))).length;
+  return (await listSharedWith(kv, sponsorId)).length;
 }
 
 // Sponsor contacts and sign-in

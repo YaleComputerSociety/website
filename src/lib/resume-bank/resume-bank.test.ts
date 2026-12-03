@@ -12,6 +12,7 @@ import {
   addContact,
   addEvent,
   confirmEmail,
+  countSharedWith,
   getSharedByPublicId,
   getStudent,
   listSharedWith,
@@ -120,17 +121,28 @@ test('CSV cells cannot run as spreadsheet formulas', () => {
 
 // Consent
 
-test('sharing needs a resume, a profile and a confirmed email first', async () => {
+test('choosing a sponsor needs a resume and a profile first', async () => {
   const kv = memoryKv();
   assert.equal((await setOptIn(kv, 'mo482', 'citadel', true, NOW)).ok, false);
   await saveResume(kv, 'mo482', resume('mo482/a.pdf'));
   assert.equal((await setOptIn(kv, 'mo482', 'citadel', true, NOW)).ok, false);
   await saveProfile(kv, 'mo482', profile('Maya Okafor', 'maya@yale.edu'), NOW);
-  assert.equal((await setOptIn(kv, 'mo482', 'citadel', true, NOW)).ok, false);
-  assert.equal(await confirmEmail(kv, 'mo482', 'someone.else@yale.edu'), false);
-  assert.equal(await confirmEmail(kv, 'mo482', 'maya@yale.edu'), true);
   assert.equal((await setOptIn(kv, 'mo482', 'citadel', true, NOW)).ok, true);
   assert.equal((await setOptIn(kv, 'mo482', 'not-a-sponsor', true, NOW)).ok, false);
+});
+
+test('a choice made before the email is confirmed reaches the sponsor only afterwards', async () => {
+  const kv = memoryKv();
+  await saveResume(kv, 'mo482', resume('mo482/a.pdf'));
+  await saveProfile(kv, 'mo482', profile('Maya Okafor', 'maya@yale.edu'), NOW);
+  await setOptIn(kv, 'mo482', 'citadel', true, NOW);
+  assert.equal((await listSharedWith(kv, 'citadel')).length, 0);
+  assert.equal(await countSharedWith(kv, 'citadel'), 0);
+  assert.equal(await confirmEmail(kv, 'mo482', 'someone.else@yale.edu'), false);
+  assert.equal((await listSharedWith(kv, 'citadel')).length, 0);
+  assert.equal(await confirmEmail(kv, 'mo482', 'maya@yale.edu'), true);
+  assert.equal((await listSharedWith(kv, 'citadel')).length, 1);
+  assert.equal(await countSharedWith(kv, 'citadel'), 1);
 });
 
 test('a sponsor sees only the students who opted in to that sponsor', async () => {
