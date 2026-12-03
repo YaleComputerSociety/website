@@ -675,6 +675,15 @@ export default function ResumeBank() {
             </div>
           )}
 
+          {me?.isAdmin && (
+            <a
+              href="/resume-bank/admin"
+              className="mt-10 inline-flex min-h-[44px] items-center text-[15px] text-muted underline decoration-white/20 underline-offset-4 hover:text-soft"
+            >
+              Open the board page
+            </a>
+          )}
+
           <input
             ref={fileInput}
             type="file"
