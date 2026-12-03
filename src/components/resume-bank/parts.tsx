@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, type InputHTMLAttributes } from 'react';
+import { useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import Image from 'next/image';
 
 import { SPONSORS } from '@/content/site';
 import type { ResumeSponsor } from '@lib/resume-bank/config';
+
+import { Swap } from './Swap';
 
 const EASE = 'ease-[cubic-bezier(.2,.7,.2,1)]';
 const FOCUS =
@@ -127,7 +129,7 @@ export function PaperPage({ name }: { name?: string }) {
   );
 }
 
-const INPUT = `h-[52px] w-full rounded-2xl bg-white/[0.035] px-4 text-[16px] text-cream placeholder:text-muted/60 outline-none transition-colors duration-200 hover:bg-white/[0.06] focus:bg-white/[0.07] ${FOCUS}`;
+export const INPUT = `h-[52px] w-full rounded-2xl bg-white/[0.035] px-4 text-[16px] text-cream placeholder:text-muted/60 outline-none transition-colors duration-200 hover:bg-white/[0.06] focus:bg-white/[0.07] ${FOCUS}`;
 
 export function Field({
   label,
@@ -223,7 +225,7 @@ export function QuietButton({
   className = '',
   disabled,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   onClick: () => void;
   className?: string;
   disabled?: boolean;
@@ -236,6 +238,74 @@ export function QuietButton({
       className={`inline-flex min-h-[44px] items-center rounded-md text-[15px] text-soft underline decoration-white/30 underline-offset-4 transition-colors hover:text-cream hover:decoration-white/60 disabled:opacity-50 ${FOCUS} ${className}`}
     >
       {children}
+    </button>
+  );
+}
+
+/** The eyebrow, heading and one line under it that open every resume bank page. */
+export function Lead({
+  eyebrow,
+  heading,
+  sub,
+  dir = 1,
+  hidden = false,
+}: {
+  eyebrow: ReactNode;
+  heading: string;
+  sub: string;
+  dir?: 1 | -1;
+  /** Keeps the space while the first answer is still loading. */
+  hidden?: boolean;
+}) {
+  return (
+    <>
+      <div className="mb-4 flex h-4 items-center whitespace-pre font-mono text-[12.5px] uppercase leading-4 tracking-[0.14em] text-muted">
+        {eyebrow}
+      </div>
+      <div className={hidden ? 'invisible' : ''}>
+        <Swap id={heading} dir={dir} itemClassName="py-[0.06em]">
+          <h1 className="text-[clamp(32px,4.4vw,44px)] font-extrabold leading-[1.12] tracking-[-0.035em] text-cream">
+            {heading}
+          </h1>
+        </Swap>
+        <Swap id={sub} dir={dir} className="mt-2">
+          <p className="text-[16px] leading-6 text-muted">{sub}</p>
+        </Swap>
+      </div>
+    </>
+  );
+}
+
+export const PRIMARY =
+  'inline-flex h-[52px] items-center justify-center overflow-hidden rounded-full bg-accent text-[15px] font-bold text-accent-ink transition-[background-color,color,transform] duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream';
+
+/** The one peach button on a page. Its label rolls when what it does changes. */
+export function PrimaryButton({
+  label,
+  onClick,
+  disabled,
+  dir = 1,
+  type = 'button',
+  className = 'w-[188px]',
+}: {
+  label: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  dir?: 1 | -1;
+  type?: 'button' | 'submit';
+  /** The width is fixed so the row doesn't reflow as the label changes. */
+  className?: string;
+}) {
+  return (
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      className={`${PRIMARY} enabled:hover:-translate-y-0.5 disabled:bg-accent/[0.16] disabled:text-cream/45 ${className}`}
+    >
+      <Swap id={label} dir={dir} ms={460}>
+        <span className="block whitespace-nowrap leading-[22px]">{label}</span>
+      </Swap>
     </button>
   );
 }

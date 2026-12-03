@@ -15,12 +15,22 @@ import {
   ApiError,
   countWord,
   fileSize,
+  messageFrom,
   shortDate,
   type StudentView,
 } from '@lib/resume-bank/client';
 import { MAX_RESUME_BYTES, RESUME_SPONSORS } from '@lib/resume-bank/config';
 
-import { Field, PaperPage, QuietButton, SponsorLogo, SponsorTile, YearPicker } from './parts';
+import {
+  Field,
+  Lead,
+  PaperPage,
+  PrimaryButton,
+  QuietButton,
+  SponsorLogo,
+  SponsorTile,
+  YearPicker,
+} from './parts';
 import { Swap } from './Swap';
 
 type Draft = { name: string; email: string; classYear: number | null; major: string };
@@ -52,9 +62,6 @@ const STEPS = [
 
 const PANE_HEIGHT = 'min-h-[280px] sm:min-h-[330px]';
 const SIGN_IN_HREF = '/api/auth/redirect?from=/resume-bank';
-
-const messageFrom = (error: unknown) =>
-  error instanceof Error ? error.message : 'Something went wrong. Try again.';
 
 const draftIsComplete = (draft: Draft) =>
   draft.name.trim().length >= 2 && /^\S+@\S+\.\S+$/.test(draft.email.trim()) && !!draft.classYear;
@@ -505,29 +512,26 @@ export default function ResumeBank() {
       <Shell>
         {/* Remounts once the first answer arrives, so nothing animates on load. */}
         <div key={status === 'loading' ? 'loading' : 'loaded'} className="mx-auto max-w-[880px]">
-          <div className="mb-4 flex h-4 items-center whitespace-pre font-mono text-[12.5px] uppercase leading-4 tracking-[0.14em] text-muted">
-            Resume bank
-            {inSteps && (
+          <Lead
+            eyebrow={
               <>
-                {', step '}
-                <Swap id={step} dir={dir}>
-                  <span className="block">{step + 1}</span>
-                </Swap>
-                {` of ${STEPS.length}`}
+                Resume bank
+                {inSteps && (
+                  <>
+                    {', step '}
+                    <Swap id={step} dir={dir}>
+                      <span className="block">{step + 1}</span>
+                    </Swap>
+                    {` of ${STEPS.length}`}
+                  </>
+                )}
               </>
-            )}
-          </div>
-
-          <div className={status === 'loading' ? 'invisible' : ''}>
-            <Swap id={heading} dir={dir} itemClassName="py-[0.06em]">
-              <h1 className="text-[clamp(32px,4.4vw,44px)] font-extrabold leading-[1.12] tracking-[-0.035em] text-cream">
-                {heading}
-              </h1>
-            </Swap>
-            <Swap id={sub} dir={dir} className="mt-2">
-              <p className="text-[16px] leading-6 text-muted">{sub}</p>
-            </Swap>
-          </div>
+            }
+            heading={heading}
+            sub={sub}
+            dir={dir}
+            hidden={status === 'loading'}
+          />
 
           <div
             onDragOver={(e) => {
@@ -597,16 +601,12 @@ export default function ResumeBank() {
                     </button>
                   </span>
                 )}
-                <button
-                  type="button"
+                <PrimaryButton
+                  label={ctaLabel}
                   onClick={advance}
                   disabled={!canAdvance || busy}
-                  className="inline-flex h-[52px] w-[188px] items-center justify-center overflow-hidden rounded-full bg-accent text-[15px] font-bold text-accent-ink transition-[background-color,color,transform] duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream enabled:hover:-translate-y-0.5 disabled:bg-accent/[0.16] disabled:text-cream/45"
-                >
-                  <Swap id={ctaLabel} dir={dir} ms={460}>
-                    <span className="block whitespace-nowrap leading-[22px]">{ctaLabel}</span>
-                  </Swap>
-                </button>
+                  dir={dir}
+                />
               </>
             )}
           </div>
