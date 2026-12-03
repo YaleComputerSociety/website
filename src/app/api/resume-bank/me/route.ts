@@ -1,7 +1,11 @@
 export const dynamic = 'force-dynamic';
 
 import { getFiles, getKv } from '@lib/resume-bank/backends';
-import { CONFIRM_EMAILS_PER_HOUR, baseUrl } from '@lib/resume-bank/config';
+import {
+  CONFIRM_EMAILS_PER_ADDRESS,
+  CONFIRM_EMAILS_PER_HOUR,
+  baseUrl,
+} from '@lib/resume-bank/config';
 import { confirmEmailMessage, getSender } from '@lib/resume-bank/email';
 import { currentNetid, fail, json, jwtSecret, sameOrigin } from '@lib/resume-bank/session';
 import { getStudent, removeStudent, saveProfile, withinRateLimit } from '@lib/resume-bank/store';
@@ -34,12 +38,15 @@ export async function PUT(request: Request) {
 
   let confirmationSent = false;
   if (!profile.emailVerified) {
-    // The limit is per student, so one account can't be used to flood an inbox.
-    if (await withinRateLimit(kv, `confirm:${netid}`, CONFIRM_EMAILS_PER_HOUR, 3600)) {
+    // Limited per student and per destination, so the portal can't be used to flood an inbox.
+    const allowed =
+      (await withinRateLimit(kv, `confirm:${netid}`, CONFIRM_EMAILS_PER_HOUR, 3600)) &&
+      (await withinRateLimit(kv, `confirm-to:${profile.email}`, CONFIRM_EMAILS_PER_ADDRESS, 3600));
+    if (allowed) {
       const token = encodeURIComponent(signEmailToken(netid, profile.email, jwtSecret()));
       const url = `${baseUrl()}/api/resume-bank/confirm-email?t=${token}`;
       await getSender()(
-        [confirmEmailMessage(profile.email, profile.name, url)],
+        [confirmEmailMessage(profile.email, url)],
         `resume-bank/confirm/${netid}/${now.getTime()}`
       );
       confirmationSent = true;

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import jwt from 'jsonwebtoken';
 
 import { bookFilenames, studentsCsv } from './book';
-import type { EmailMessage } from './email';
+import { confirmEmailMessage, type EmailMessage } from './email';
 import { memoryKv, type Kv } from './kv';
 import { planReminders, runReminders, wantsReminder, localDate } from './reminders';
 import {
@@ -204,6 +204,13 @@ test('changing the email hides the student from sponsors until it is confirmed',
   await confirmEmail(kv, 'mo482', 'victim@example.com');
   const [shared] = await listSharedWith(kv, 'citadel');
   assert.equal(shared.email, 'victim@example.com');
+});
+
+test('the confirmation email carries nothing a student typed', () => {
+  const message = confirmEmailMessage('victim@example.com', 'https://example.test/confirm?t=abc');
+  assert.equal(message.to, 'victim@example.com');
+  assert.match(message.text, /^Hi,\n/);
+  assert.match(message.text, /https:\/\/example\.test\/confirm\?t=abc/);
 });
 
 // Sponsor sign-in

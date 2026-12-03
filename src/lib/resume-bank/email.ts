@@ -154,10 +154,14 @@ export function eventReminder(
   };
 }
 
-export function confirmEmailMessage(to: string, name: string, url: string): EmailMessage {
+/**
+ * Goes to an address nobody has confirmed yet, so it carries no text a student typed.
+ * Otherwise a name field could be used to send someone a message of the sender's choosing.
+ */
+export function confirmEmailMessage(to: string, url: string): EmailMessage {
   const body = layout(
     [
-      `Hi ${firstName(name)},`,
+      'Hi,',
       'Confirm this is your email for the y/cs resume bank. Sponsors you share your resume with will see this address, and we send resume reminders to it.',
       `The link expires in ${CONFIRM_LINK_HOURS} hours.`,
     ],

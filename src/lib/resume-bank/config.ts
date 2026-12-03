@@ -35,6 +35,8 @@ export const LOGIN_LINKS_PER_ADDRESS = 20;
 export const CONFIRM_LINK_HOURS = 24;
 /** Confirmation emails one student can trigger per hour. */
 export const CONFIRM_EMAILS_PER_HOUR = 5;
+/** Confirmation emails one address can be sent per hour, whoever asks. */
+export const CONFIRM_EMAILS_PER_ADDRESS = 3;
 
 /** Event reminders go out this many days before a sponsor's event. */
 export const EVENT_REMINDER_LEAD_DAYS = 3;
