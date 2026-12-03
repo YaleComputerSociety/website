@@ -243,7 +243,7 @@ export default function SponsorBank() {
       </div>
     ) : (
       <div className={`grid place-items-center p-10 ${PANE}`}>
-        <SponsorLogo sponsor={view.sponsor} scale={1.4} className="opacity-70" />
+        <SponsorLogo sponsor={view.sponsor} scale={1.8} className="max-w-full opacity-70" />
       </div>
     );
   }

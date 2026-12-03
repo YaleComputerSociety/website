@@ -84,7 +84,7 @@ function SponsorRow({
     <li className="flex flex-wrap gap-x-8 gap-y-4 rounded-[20px] bg-white/[0.035] px-5 py-5 sm:px-7">
       <div className="w-full sm:w-[190px] sm:flex-none">
         <div className="flex h-[44px] items-center">
-          <SponsorLogo sponsor={sponsor} />
+          <SponsorLogo sponsor={sponsor} scale={1.2} className="max-w-full" />
         </div>
         <p className="mt-1 font-mono text-[13px] text-muted">
           {sponsor.shared ? `${students(sponsor.shared)} sharing` : 'No students yet'}

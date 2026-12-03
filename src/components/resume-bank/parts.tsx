@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react';
 import Image from 'next/image';
 
 import { SPONSORS } from '@/content/site';
@@ -14,11 +14,15 @@ const FOCUS =
 
 export const logoFor = (sponsorName: string) => SPONSORS.find((logo) => logo.name === sponsorName);
 
-/** A sponsor's white logo, or its name when the site has no logo for it. */
+/**
+ * A sponsor's white logo, or its name when the site has no logo for it. Each logo keeps the
+ * height the site tuned for it, times a scale. Pass `scale`, or set `--logo-scale` in CSS
+ * when the size should change with the screen.
+ */
 export function SponsorLogo({
   sponsor,
   className = '',
-  scale = 1,
+  scale,
 }: {
   sponsor: ResumeSponsor;
   className?: string;
@@ -30,8 +34,14 @@ export function SponsorLogo({
     <Image
       src={logo.src}
       alt={sponsor.name}
-      sizes="200px"
-      style={{ height: Math.round(logo.height * scale) }}
+      sizes="360px"
+      style={
+        {
+          '--logo-h': `${logo.height}px`,
+          ...(scale ? { '--logo-scale': scale } : {}),
+          height: 'calc(var(--logo-h) * var(--logo-scale, 1))',
+        } as CSSProperties
+      }
       className={`w-auto object-contain object-left ${logo.alreadyWhite ? '' : 'logo-white'} ${className}`}
     />
   );
@@ -86,15 +96,21 @@ export function SponsorTile({
         setPressed(true);
         onToggle();
       }}
-      className={`flex min-h-[76px] items-center justify-between gap-3 rounded-[20px] pl-5 pr-4 text-left transition-colors duration-300 sm:min-h-[100px] sm:pl-7 sm:pr-6 ${EASE} ${FOCUS} ${
+      className={`relative flex min-h-[100px] items-end rounded-[20px] px-5 pb-5 pt-10 text-left transition-colors duration-300 sm:items-center sm:gap-6 sm:py-0 sm:pl-6 sm:pr-5 ${EASE} ${FOCUS} ${
         on ? 'bg-accent/[0.09]' : 'bg-white/[0.035] hover:bg-white/[0.06]'
       }`}
     >
-      <SponsorLogo
-        sponsor={sponsor}
-        className={`max-w-[62%] transition-opacity duration-300 ${on ? 'opacity-100' : 'opacity-70'}`}
-      />
-      <Tick on={on} pressed={pressed} />
+      {/* The logo sits in the middle of the space beside the tick. On a phone the tick moves up
+          to the corner, so a wide logo isn't squeezed beside it. */}
+      <span className="flex min-w-0 flex-1 items-center justify-center self-stretch [--logo-scale:1.2] sm:[--logo-scale:1.5]">
+        <SponsorLogo
+          sponsor={sponsor}
+          className={`max-w-full transition-opacity duration-300 ${on ? 'opacity-100' : 'opacity-70'}`}
+        />
+      </span>
+      <span className="absolute right-2 top-2 sm:static sm:flex-none">
+        <Tick on={on} pressed={pressed} />
+      </span>
     </button>
   );
 }
