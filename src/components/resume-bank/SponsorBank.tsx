@@ -183,7 +183,7 @@ export default function SponsorBank() {
               placeholder="Search by name or major"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className={`${INPUT} !h-[44px] min-w-[200px] flex-1`}
+              className={`${INPUT} !h-[44px] w-full sm:w-auto sm:min-w-[200px] sm:flex-1`}
             />
             {years.length > 1 && (
               <>

@@ -304,10 +304,15 @@ export default function BoardAdmin() {
                           <span className="w-[64px] flex-none font-mono text-[13px] text-muted">
                             {shortDay(event.date)}
                           </span>
-                          <span className="min-w-0 flex-1 text-[15px] text-cream">
+                          {/* On a phone the title gets its own line under the date. */}
+                          <span className="order-last min-w-0 basis-full pb-2 text-[15px] text-cream sm:order-none sm:flex-1 sm:basis-0 sm:pb-0">
                             {sponsorName(event.sponsorId)}, {event.title}
                           </span>
-                          <QuietButton onClick={() => removeEvent(event.id)} disabled={busy}>
+                          <QuietButton
+                            onClick={() => removeEvent(event.id)}
+                            disabled={busy}
+                            className="ml-auto sm:ml-0"
+                          >
                             Remove
                           </QuietButton>
                         </li>
@@ -315,8 +320,8 @@ export default function BoardAdmin() {
                     </ul>
                   )}
                   <p className="mt-5 px-1 text-[14px] text-muted">
-                    Students sharing with that sponsor get a reminder {EVENT_REMINDER_LEAD_DAYS}{' '}
-                    days before each event.
+                    Every student with reminders on gets an email {EVENT_REMINDER_LEAD_DAYS} days
+                    before each event.
                   </p>
                 </div>
               </Section>
