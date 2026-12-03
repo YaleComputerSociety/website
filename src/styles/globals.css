@@ -154,3 +154,84 @@ html {
     animation: none;
   }
 }
+
+/* Resume bank: content that swaps in place (see components/resume-bank/Swap.tsx) */
+.rb-swap {
+  display: grid;
+  overflow: hidden;
+}
+
+.rb-swap > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  align-self: start;
+}
+
+.rb-swap-ready {
+  transition: height var(--rb-ms, 520ms) cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.rb-in {
+  animation: rb-in var(--rb-ms, 520ms) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.rb-out {
+  animation: rb-out var(--rb-ms, 520ms) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  pointer-events: none;
+}
+
+@keyframes rb-in {
+  from {
+    transform: var(--rb-from);
+  }
+}
+
+@keyframes rb-out {
+  to {
+    transform: var(--rb-to);
+  }
+}
+
+/* A picked sponsor's logo arriving on the review step */
+.rb-rise {
+  animation: rb-rise 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--rb-delay, 0ms);
+}
+
+@keyframes rb-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* The tick settling as a sponsor is picked */
+.rb-press {
+  animation: rb-press 300ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes rb-press {
+  from {
+    transform: scale(0.84);
+  }
+}
+
+/* Content on its way out keeps the state it had, instead of playing its arrival again. */
+.rb-out .rb-rise,
+.rb-out .rb-press {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-swap-ready {
+    transition: none;
+  }
+  .rb-in,
+  .rb-rise,
+  .rb-press {
+    animation: none;
+  }
+  .rb-out {
+    display: none;
+  }
+}

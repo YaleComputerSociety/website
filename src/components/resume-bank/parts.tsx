@@ -1,0 +1,241 @@
+'use client';
+
+import { useState, type InputHTMLAttributes } from 'react';
+import Image from 'next/image';
+
+import { SPONSORS } from '@/content/site';
+import type { ResumeSponsor } from '@lib/resume-bank/config';
+
+const EASE = 'ease-[cubic-bezier(.2,.7,.2,1)]';
+const FOCUS =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+
+export const logoFor = (sponsorName: string) => SPONSORS.find((logo) => logo.name === sponsorName);
+
+/** A sponsor's white logo, or its name when the site has no logo for it. */
+export function SponsorLogo({
+  sponsor,
+  className = '',
+  scale = 1,
+}: {
+  sponsor: ResumeSponsor;
+  className?: string;
+  scale?: number;
+}) {
+  const logo = logoFor(sponsor.name);
+  if (!logo) return <span className={`font-bold text-cream ${className}`}>{sponsor.name}</span>;
+  return (
+    <Image
+      src={logo.src}
+      alt={sponsor.name}
+      sizes="200px"
+      style={{ height: Math.round(logo.height * scale) }}
+      className={`w-auto object-contain object-left ${logo.alreadyWhite ? '' : 'logo-white'} ${className}`}
+    />
+  );
+}
+
+function Tick({ on, pressed }: { on: boolean; pressed: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid h-[30px] w-[30px] flex-none place-items-center rounded-full transition-[background-color,box-shadow] duration-300 ${EASE} ${
+        on
+          ? `bg-accent shadow-[inset_0_0_0_1.5px_#FFB090] ${pressed ? 'rb-press' : ''}`
+          : 'shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.16)]'
+      }`}
+    >
+      <svg width="14" height="14" viewBox="0 0 14 14">
+        <path
+          d="M2.5 7.4 5.6 10.4 11.5 3.8"
+          fill="none"
+          stroke="#1A0E08"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray="20"
+          strokeDashoffset={on ? 0 : 20}
+          className={`transition-[stroke-dashoffset] delay-75 duration-300 motion-reduce:transition-none ${EASE}`}
+        />
+      </svg>
+    </span>
+  );
+}
+
+/** One sponsor the student can share with. The whole tile is the switch. */
+export function SponsorTile({
+  sponsor,
+  on,
+  onToggle,
+}: {
+  sponsor: ResumeSponsor;
+  on: boolean;
+  onToggle: () => void;
+}) {
+  // The tick only does its small settle when the student has just pressed it.
+  const [pressed, setPressed] = useState(false);
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={`Share with ${sponsor.name}`}
+      onClick={() => {
+        setPressed(true);
+        onToggle();
+      }}
+      className={`flex min-h-[76px] items-center justify-between gap-3 rounded-[20px] pl-5 pr-4 text-left transition-colors duration-300 sm:min-h-[100px] sm:pl-7 sm:pr-6 ${EASE} ${FOCUS} ${
+        on ? 'bg-accent/[0.09]' : 'bg-white/[0.035] hover:bg-white/[0.06]'
+      }`}
+    >
+      <SponsorLogo
+        sponsor={sponsor}
+        className={`max-w-[62%] transition-opacity duration-300 ${on ? 'opacity-100' : 'opacity-70'}`}
+      />
+      <Tick on={on} pressed={pressed} />
+    </button>
+  );
+}
+
+/** A small sheet of paper standing in for the uploaded resume. */
+export function PaperPage({ name }: { name?: string }) {
+  const section = (lines: string[]) => (
+    <>
+      <div className="mt-[9%] h-[3.2%] w-[38%] rounded-sm bg-[#141414]/70" />
+      {lines.map((width, i) => (
+        <div key={i} className="mt-[4%] h-[2%] rounded-sm bg-[#CFCAC1]" style={{ width }} />
+      ))}
+    </>
+  );
+  return (
+    <div
+      aria-hidden="true"
+      className="h-[170px] w-[132px] flex-none -rotate-2 overflow-hidden rounded-md bg-paper px-[12px] pt-[14px] text-[#141414] shadow-[0_18px_30px_-12px_rgba(0,0,0,0.7)] sm:h-[216px] sm:w-[168px] sm:px-4 sm:pt-4"
+    >
+      {name ? (
+        <div className="truncate text-[12px] font-extrabold leading-4 tracking-[-0.02em] sm:text-[14px]">
+          {name}
+        </div>
+      ) : (
+        <div className="h-[5%] w-[64%] rounded-sm bg-[#141414]" />
+      )}
+      <div className="mt-[4%] h-[2%] w-[82%] rounded-sm bg-[#CFCAC1]" />
+      {section(['100%', '62%'])}
+      {section(['100%', '82%', '62%'])}
+      {section(['100%', '82%'])}
+    </div>
+  );
+}
+
+const INPUT = `h-[52px] w-full rounded-2xl bg-white/[0.035] px-4 text-[16px] text-cream placeholder:text-muted/60 outline-none transition-colors duration-200 hover:bg-white/[0.06] focus:bg-white/[0.07] ${FOCUS}`;
+
+export function Field({
+  label,
+  className = '',
+  ...input
+}: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className={`block ${className}`}>
+      <span className="mb-2 block text-[14px] text-muted">{label}</span>
+      <input {...input} className={INPUT} />
+    </label>
+  );
+}
+
+/** The four undergraduate classes on campus this academic year, first to graduate first. */
+const classYears = () => {
+  const now = new Date();
+  const first = now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear();
+  return [first, first + 1, first + 2, first + 3];
+};
+
+/** Picks a graduation year with one press, or types one that isn't listed. */
+export function YearPicker({
+  value,
+  onChange,
+}: {
+  value: number | null;
+  onChange: (year: number | null) => void;
+}) {
+  const years = classYears();
+  const [other, setOther] = useState(value !== null && !years.includes(value));
+  return (
+    <fieldset className="min-w-0">
+      <legend className="mb-2 text-[14px] text-muted">Class year</legend>
+      <div className="grid grid-cols-5 gap-2">
+        {years.map((year) => {
+          const on = !other && value === year;
+          return (
+            <button
+              key={year}
+              type="button"
+              aria-pressed={on}
+              onClick={() => {
+                setOther(false);
+                onChange(year);
+              }}
+              className={`h-[52px] rounded-2xl text-[16px] transition-colors duration-200 ${FOCUS} ${
+                on
+                  ? 'bg-accent/[0.14] font-bold text-cream'
+                  : 'bg-white/[0.035] text-soft hover:bg-white/[0.06]'
+              }`}
+            >
+              <span className="sm:hidden">’{String(year).slice(2)}</span>
+              <span className="hidden sm:inline">{year}</span>
+            </button>
+          );
+        })}
+        {other ? (
+          <input
+            autoFocus
+            inputMode="numeric"
+            aria-label="Graduation year"
+            placeholder="Year"
+            maxLength={4}
+            value={value ?? ''}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, '');
+              onChange(digits.length === 4 ? Number(digits) : null);
+            }}
+            className={`${INPUT} px-2 text-center`}
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setOther(true);
+              onChange(null);
+            }}
+            className={`h-[52px] rounded-2xl bg-white/[0.035] text-[16px] text-soft transition-colors duration-200 hover:bg-white/[0.06] ${FOCUS}`}
+          >
+            Other
+          </button>
+        )}
+      </div>
+    </fieldset>
+  );
+}
+
+/** A quiet text button, used for the small actions around the panel. */
+export function QuietButton({
+  children,
+  onClick,
+  className = '',
+  disabled,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  className?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`inline-flex min-h-[44px] items-center rounded-md text-[15px] text-soft underline decoration-white/30 underline-offset-4 transition-colors hover:text-cream hover:decoration-white/60 disabled:opacity-50 ${FOCUS} ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
