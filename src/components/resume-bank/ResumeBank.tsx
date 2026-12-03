@@ -450,7 +450,8 @@ export default function ResumeBank() {
             {i < picked.length - 2 ? ', ' : i === picked.length - 2 ? ' and ' : ''}
           </span>
         ))}
-        .
+        {/* "D. E. Shaw & Co." already ends the sentence. */}
+        {picked[picked.length - 1]?.name.endsWith('.') ? '' : '.'}
       </p>
       <ul className="mt-8 flex flex-wrap items-center gap-x-11 gap-y-5">
         {picked.map((sponsor, i) => (
@@ -459,7 +460,7 @@ export default function ResumeBank() {
             className="rb-rise"
             style={{ '--rb-delay': `${300 + i * 80}ms` } as CSSProperties}
           >
-            <SponsorLogo sponsor={sponsor} scale={1.15} />
+            <SponsorLogo sponsor={sponsor} scale={1.4} />
           </li>
         ))}
       </ul>
@@ -481,7 +482,7 @@ export default function ResumeBank() {
       >
         {sponsors.map((sponsor) => (
           <li key={sponsor.id}>
-            <SponsorLogo sponsor={sponsor} className="opacity-70" />
+            <SponsorLogo sponsor={sponsor} scale={1.3} className="opacity-70" />
           </li>
         ))}
       </ul>
